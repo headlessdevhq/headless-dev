@@ -1,0 +1,35 @@
+name: Uptime check
+# Checks headlessdev.io from outside every 10 minutes and reports to
+# Healthchecks.io, which texts Telegram on down/up. If this workflow stops
+# running (GitHub pauses idle schedules), the missed pings alert too.
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check site and report
+        env:
+          HC_PING_URL: ${{ secrets.HC_PING_URL }}
+        run: |
+          ok=0
+          for i in 1 2 3; do
+            code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 -L https://headlessdev.io/ || true)
+            echo "attempt $i: HTTP $code"
+            if [ "$code" = "200" ]; then ok=1; break; fi
+            sleep 20
+          done
+          if [ "$ok" = "1" ]; then
+            curl -fsS -m 10 --retry 3 -o /dev/null "$HC_PING_URL"
+          else
+            curl -fsS -m 10 --retry 3 -o /dev/null --data-raw "HTTP $code" "$HC_PING_URL/fail"
+            exit 1
+          fi
