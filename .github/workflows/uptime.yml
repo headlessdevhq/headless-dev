@@ -4,7 +4,7 @@ name: Uptime check
 # running (GitHub pauses idle schedules), the missed pings alert too.
 on:
   schedule:
-    - cron: '*/10 * * * *'
+    - cron: '7,17,27,37,47,57 * * * *'
   workflow_dispatch:
 permissions:
   contents: read
