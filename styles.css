@@ -291,6 +291,7 @@ section { padding: 112px 0; scroll-margin-top: 64px; }
 .legal p + p { margin-top: 14px; }
 .legal ul { padding-left: 20px; margin: 12px 0 0; }
 .legal li + li { margin-top: 6px; }
+.legal ul + p { margin-top: 14px; }
 .legal a { color: var(--accent); text-underline-offset: 3px; }
 
 /* Logo mark */
