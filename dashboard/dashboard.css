@@ -49,3 +49,4 @@
 .chip-stat { font-size: 14px; padding: 6px 10px; border-radius: 10px; background: var(--surface); border: 1px solid var(--line); color: var(--muted); }
 .chip-stat strong { color: var(--text); font-weight: 600; margin-right: 4px; font-variant-numeric: tabular-nums; }
 #signin.intake { padding: 0; }
+#sign-out[hidden], .btn[hidden] { display: none; }

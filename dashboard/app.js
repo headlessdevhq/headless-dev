@@ -193,12 +193,30 @@
 
   function clearBoard() { $('cards').replaceChildren(); $('updated').textContent = ''; note('board-msg', ''); loadedAt = 0; }
 
+  function getData(token) {
+    return fetch(FN_URL, { method: 'GET', cache: 'no-store', headers: { authorization: 'Bearer ' + token, apikey: cfg.publishableKey } });
+  }
+
+  // The freshest token: getSession() refreshes an expired one first (a phone tab reopened after an hour).
+  function freshToken() {
+    return client.auth.getSession().then(function (r) { var s = r && r.data && r.data.session; return s ? s.access_token : null; });
+  }
+
   function load() {
     if (!session || loading) return;
     loading = true;
     $('refresh').disabled = true;
     note('board-msg', '');
-    fetch(FN_URL, { method: 'GET', cache: 'no-store', headers: { authorization: 'Bearer ' + session.access_token, apikey: cfg.publishableKey } })
+    freshToken()
+      .then(function (token) { return getData(token || session.access_token); })
+      .then(function (res) {
+        if (res.status !== 401) return res;
+        // One retry with a refreshed token before giving up on the session.
+        return client.auth.refreshSession().then(function (r) {
+          var s = r && r.data && r.data.session;
+          return s ? getData(s.access_token) : res;
+        }, function () { return res; });
+      })
       .then(function (res) {
         if (res.status === 401) { note('signin-msg', 'Please sign in again.'); return client.auth.signOut().then(function () { return null; }); }
         if (res.status === 403) { clearBoard(); note('board-msg', "This account can't see the dashboard. Sign out and use the right email.", true); return null; }
