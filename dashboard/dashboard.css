@@ -25,7 +25,8 @@
 .dash-card .dash-error { color: var(--danger); }
 
 .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
-@media (min-width: 720px) { .stats { grid-template-columns: repeat(4, 1fr); } }
+.dash-card { container-type: inline-size; }
+@container (min-width: 560px) { .stats { grid-template-columns: repeat(4, 1fr); } }
 .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
 .stat-num { font-size: clamp(1.5rem, 6vw, 2rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1.1; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .stat-label { font-size: 13px; color: var(--muted); margin-top: 4px; }
