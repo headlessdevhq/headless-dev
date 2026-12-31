@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://*.supabase.co; base-uri 'none'; form-action 'none'">
+  <title>Dashboard · Headless Dev</title>
+  <meta name="theme-color" content="#fbfbfa" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0b0c0e" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="../favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../styles.css">
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="site-header">
+    <nav class="wrap nav" aria-label="Main">
+      <a class="brand" href="../" aria-label="Headless Dev home">
+        <svg viewBox="0 0 32 32" aria-hidden="true"><rect class="mk-bg" width="32" height="32" rx="8"/><rect class="mk-acc" x="8.5" y="6.5" width="4.5" height="3.5" rx="1"/><rect class="mk-fg" x="8.5" y="12" width="4.5" height="13.5" rx="1"/><rect class="mk-fg" x="19" y="6.5" width="4.5" height="19" rx="1"/><rect class="mk-fg" x="8.5" y="15.5" width="15" height="4" rx="1"/></svg>
+        <span>Headless Dev</span>
+      </a>
+      <button type="button" class="btn btn-ghost btn-sm" id="sign-out" hidden>Sign out</button>
+    </nav>
+  </header>
+  <main id="main" class="dash">
+    <div class="wrap">
+      <div id="loading" class="dash-panel">
+        <p class="dash-muted">Loading…</p>
+      </div>
+
+      <div id="setup" class="dash-panel" hidden>
+        <h1>Dashboard</h1>
+        <p class="dash-muted">This page isn't set up yet. It will work once the sign-in settings are filled in.</p>
+      </div>
+
+      <div id="signin" class="dash-panel intake" hidden>
+        <h1>Dashboard</h1>
+        <p class="dash-muted">Private. Enter your email and we'll send you a sign-in link.</p>
+        <form id="signin-form" class="dash-form" novalidate>
+          <div class="field">
+            <label for="email">Email</label>
+            <input type="email" id="email" name="email" autocomplete="email" inputmode="email" required>
+          </div>
+          <button type="submit" class="btn btn-primary" id="signin-btn">Email me a link</button>
+        </form>
+        <p id="signin-msg" class="dash-note" role="status" aria-live="polite" hidden></p>
+      </div>
+
+      <div id="board" hidden>
+        <div class="dash-head">
+          <div>
+            <h1>Dashboard</h1>
+            <p class="dash-muted" id="updated" aria-live="polite"></p>
+          </div>
+          <button type="button" class="btn btn-ghost btn-sm" id="refresh">Refresh</button>
+        </div>
+        <p id="board-msg" class="dash-note" role="status" aria-live="polite" hidden></p>
+        <div id="cards" class="dash-cards"></div>
+      </div>
+    </div>
+  </main>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+  <script src="../main.js" defer></script>
+</body>
+</html>
