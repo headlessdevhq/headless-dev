@@ -190,8 +190,19 @@
   var session = null;
   var loadedAt = 0;
   var loading = false;
+  // Bumped whenever the signed-in account changes or signs out. A request started for an earlier account checks it before it
+  // touches the page, so its answer (data, 401 or 403) can never land on another account's board.
+  var epoch = 0;
 
+  function userId(s) { return (s && s.user && s.user.id) || null; }
   function clearBoard() { $('cards').replaceChildren(); $('updated').textContent = ''; note('board-msg', ''); loadedAt = 0; }
+  // A different account (or none): drop everything shown and orphan any request still in flight.
+  function resetForNewAccount() {
+    epoch++;
+    loading = false;
+    $('refresh').disabled = false;
+    clearBoard();
+  }
 
   function getData(token) {
     return fetch(FN_URL, { method: 'GET', cache: 'no-store', headers: { authorization: 'Bearer ' + token, apikey: cfg.publishableKey } });
@@ -204,13 +215,15 @@
 
   function load() {
     if (!session || loading) return;
+    var mine = epoch;
+    var stale = function () { return mine !== epoch; };
     loading = true;
     $('refresh').disabled = true;
     note('board-msg', '');
     freshToken()
-      .then(function (token) { return getData(token || session.access_token); })
+      .then(function (token) { if (stale()) return null; return getData(token || session.access_token); })
       .then(function (res) {
-        if (res.status !== 401) return res;
+        if (!res || stale() || res.status !== 401) return res;
         // One retry with a refreshed token before giving up on the session.
         return client.auth.refreshSession().then(function (r) {
           var s = r && r.data && r.data.session;
@@ -218,22 +231,32 @@
         }, function () { return res; });
       })
       .then(function (res) {
-        if (res.status === 401) { note('signin-msg', 'Please sign in again.'); return client.auth.signOut().then(function () { return null; }); }
+        if (!res || stale()) return null;
+        if (res.status === 401) {
+          // Clear the board now rather than waiting for the SIGNED_OUT event, and end only this browser's session: a failed
+          // dashboard request must not sign Tyler out on his other devices.
+          resetForNewAccount();
+          session = null;
+          show('signin');
+          note('signin-msg', 'Please sign in again.');
+          return client.auth.signOut({ scope: 'local' }).then(function () { return null; }, function () { return null; });
+        }
         if (res.status === 403) { clearBoard(); note('board-msg', "This account can't see the dashboard. Sign out and use the right email.", true); return null; }
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       })
-      .then(function (d) { if (d) { render(d); loadedAt = Date.now(); } })
-      .catch(function () { note('board-msg', "Couldn't reach the dashboard data. Check your connection and tap Refresh.", true); })
-      .then(function () { loading = false; $('refresh').disabled = false; });
+      .then(function (d) { if (d && !stale()) { render(d); loadedAt = Date.now(); } })
+      .catch(function () { if (!stale()) note('board-msg', "Couldn't reach the dashboard data. Check your connection and tap Refresh.", true); })
+      .then(function () { if (!stale()) { loading = false; $('refresh').disabled = false; } });
   }
 
   function setSession(s) {
-    var was = session && session.access_token;
+    var changed = userId(s) !== userId(session) || !s;
     session = s;
-    if (!s) { clearBoard(); show('signin'); return; }
+    if (changed) resetForNewAccount();
+    if (!s) { show('signin'); return; }
     show('board');
-    if (!was || !loadedAt) load();
+    if (!loadedAt) load();
   }
 
   // A link that expired or was already used comes back with an error in the URL.
@@ -244,7 +267,7 @@
   }
 
   client.auth.onAuthStateChange(function (event, s) {
-    if (event === 'TOKEN_REFRESHED') { session = s; return; }
+    if (event === 'TOKEN_REFRESHED' && s && userId(s) === userId(session)) { session = s; return; }
     setTimeout(function () { setSession(s); }, 0);
     if (location.hash.indexOf('access_token') !== -1) history.replaceState(null, '', location.pathname);
   });
@@ -258,14 +281,25 @@
     btn.disabled = true;
     client.auth.signInWithOtp({ email: email, options: { shouldCreateUser: false, emailRedirectTo: location.origin + location.pathname } })
       .then(function (r) {
-        // The same words whether or not the email has an account, so the form never says who can sign in.
-        if (r && r.error && r.error.status === 429) note('signin-msg', 'Too many links asked for. Wait a few minutes and try again.', true);
+        var err = r && r.error;
+        var status = err ? Number(err.status) || 0 : 200;
+        if (err && status === 429) note('signin-msg', 'Too many links asked for. Wait a few minutes and try again.', true);
+        // No answer (offline: status 0) or a server failure (5xx): nothing was sent, so say so.
+        else if (err && (status === 0 || status >= 500 || err.name === 'AuthRetryableFetchError')) note('signin-msg', "Couldn't send the link. Check your connection and try again.", true);
+        // Any other answer, including the 4xx for an email with no account: the same words, so the form never says who can sign in.
         else note('signin-msg', 'If that email can sign in, a link is on its way. Open it on this device.');
       }, function () { note('signin-msg', "Couldn't send the link. Check your connection and try again.", true); })
       .then(function () { btn.disabled = false; });
   });
 
-  $('sign-out').addEventListener('click', function () { client.auth.signOut().then(function () { note('signin-msg', 'Signed out.'); }); });
+  var signOutFailed = function () { note('board-msg', "Couldn't sign out. You're still signed in. Check your connection and try again.", true); };
+  $('sign-out').addEventListener('click', function () {
+    client.auth.signOut().then(function (r) {
+      if (r && r.error) { signOutFailed(); return; }
+      setSession(null); // clear now; the SIGNED_OUT event that follows finds nothing left to clear
+      note('signin-msg', 'Signed out.');
+    }, signOutFailed);
+  });
   $('refresh').addEventListener('click', load);
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible' && session && Date.now() - loadedAt > 5 * 60 * 1000) load();
